@@ -1,0 +1,272 @@
+\documentclass{article}
+% 这里是注释
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{algorithm2e}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{listings}
+\usepackage{subcaption}
+\title{Deep Learning Project Report}
+\author{Group 17  12111628 Li Yibo 12111825 Ma Junhao 12110323 Peng Zishen}
+\date{\today}
+
+
+\begin{document}
+	\maketitle
+	\section{Introduction}
+	
+	\subsection[short title]{Overview of Jetson Nano}
+	Jetson Nano, developed by NVIDIA, is a compact yet powerful AI platform designed for edge computing. It features a 128-core Maxwell GPU and a quad-core ARM Cortex-A57 CPU, paired with 4GB of LPDDR4 memory. These hardware capabilities enable Jetson Nano to perform AI inference efficiently on edge devices. Additionally, it supports major AI frameworks like TensorFlow and PyTorch, making it accessible for developers. With a power consumption of just 5 to 10 watts, it’s highly suitable for energy-constrained applications.
+	
+	\subsection{Advantages and Applications}
+	Jetson Nano offers several advantages for edge AI applications. First, its ability to perform real-time AI inference ensures low-latency responses, which are crucial for edge computing tasks. Second, its cost-effectiveness and developer-friendly nature make it ideal for both beginners and advanced developers. Third, its compact size and energy efficiency make it perfect for use in robotics, IoT devices, and smart cameras. Specifically, it excels in computer vision tasks such as object detection and semantic segmentation, which are critical for many AI-driven applications.
+	
+	
+	\section{Methods}
+	The model we used are YoLo v5 and MobileNet SSD. The two models do well in target detection task and our project focus on fruit detection.
+	
+	\subsection{YOLO v5}
+	
+	\begin{figure}[h]
+		\centering
+		\includegraphics[width=0.7\linewidth]{yolo1}
+		\caption{Sees the task as a regression problem. Divide the picture into  $S \times S $grid and for each grid cell predicts $B$ bounding boxes, confidence for those boxes, and $C$ class probabilities.}
+		\label{fig:yolo1}
+	\end{figure}
+	
+	
+	\hspace{0.5cm}YOLO (You Only Look Once) is a real-time object detection algorithm widely used for its speed and accuracy. The prior work includes R-CNN(Region based CNN) treats target detection as a multi-stages tasks. First the model use some conventional methods like selective search to derive a series of candidate boxes for targets.This step aims to significantly reduce the number of regions that used to predict the objects. Then CNN is applied to extract features from the chosen areas and then does a regression on the location of target boxes.  Unlike these methods, YOLO treats object detection as a single regression problem. It means that it does not predict the location first and then decide whether there are objects in the target boxes.  General loss function of YoLo v5 is like this :
+	
+	$$ \mathcal{L}_{\textbf{total}} = \lambda_{\textbf{bbox}} \cdot \mathcal{L}_{\textbf{bbox}} + \lambda_{\textbf{cls}} \cdot \mathcal{L}_{\textbf{cls}} + \lambda_{\textbf{obj}} \cdot\mathcal{L}_{\textbf{obj}}$$
+	
+	we can see that it takes the location， detection and classification into account simutaneously. For the location part, the loss function is CIoU loss, which generally measure how large is the  overlapping area with groundtruth, how far the predicted box is away from the groundtruth and how close the ratio of the predicted to the label.  
+	
+	Another part of the loss function measure whether the output boxes correctly include the target items. And whether the classification is correct. These are simply cross entropy loss.
+	
+	$$\mathcal{L}_{\text{cls}} = - \sum_{i=1}^{C} \left( y_i \log(\hat{y}_i) + (1 - y_i) \log(1 - \hat{y}_i) \right)$$
+	
+	$$\mathcal{L}_{\text{obj}} = - \left( y \log(\hat{p}) + (1 - y) \log(1 - \hat{p}) \right)$$
+	
+	YOLO v5 performs mosaic data augmentation to improve the generailization ability. This method initilize four coordinates at random. Then let four different pictures to fit in a large picture through resizing and reshaping according to these four coordinates.This strategy can help improve the effect of batch normalization.
+	
+	It divides an image into a grid and predicts bounding boxes and class probabilities for each cell in one forward pass of a neural network. 
+	
+	%pic
+	
+	
+	YOLO's unique architecture allows it to simultaneously detect multiple objects, making it ideal for applications such as autonomous driving, video surveillance, and robotics. Over time, YOLO has evolved through various versions, each improving its performance and efficiency.
+	
+	\subsection{MobileNet SSD}
+	 \begin{figure}[h]  % h 表示图片大致放置在当前位置
+		\centering  % 图片居中
+		\includegraphics[scale=0.3]{mob_arch.png}  % 插入图片，设置宽度为文本宽度的70%
+		\caption{The architecture of MobileNet}
+		\label{fig:example_image}
+	\end{figure}
+	
+	The MobileNet SSD model is composed of two primary components: MobileNet and SSD (Single Shot MultiBox Detector). MobileNet serves as the backbone of the model, functioning as a lightweight, efficient feature extractor designed to process input images and produce a rich set of feature maps. These feature maps retain essential spatial and semantic information while maintaining computational efficiency, making MobileNet particularly suitable for deployment on resource-constrained devices such as mobile phones and edge devices.
+	 
+	
+	MobileNet is a lightweight and efficient deep learning model designed primarily for mobile and embedded devices, where computational resources like memory and processing power are limited. Unlike traditional CNN architectures that rely on large numbers of parameters and computationally expensive operations, MobileNet leverages depthwise separable convolutions, which significantly reduce the model size and computational cost.
+	
+
+	
+The standard convolution operation can be decomposed into two distinct components: depthwise separable convolution and pointwise convolution (a 1×1 convolution). This decomposition is at the core of MobileNet's design, significantly reducing the model size and computational complexity while maintaining competitive accuracy.
+
+In a depthwise separable convolution, the convolution process is split into two stages. The depthwise convolution applies a single convolutional filter to each input channel independently, extracting spatial features without combining channel information. Following this, the pointwise convolution (a 1×1 convolution) combines the outputs from the depthwise convolution across all channels, enabling the network to learn complex interactions between channels. This two-step process minimizes the number of parameters and operations compared to standard convolutions, where filters operate across all input channels simultaneously.
+
+This efficiency is particularly advantageous for low-power, resource-constrained devices, as it dramatically reduces the computational cost without a substantial loss in performance. For instance, models like ResNet or VGG, which are designed for high-performance environments with access to powerful GPUs and large datasets, rely on computationally expensive standard convolutions to achieve state-of-the-art accuracy. In contrast, MobileNet prioritizes efficiency and compactness, making it ideal for real-time applications on smartphones, embedded systems, and edge computing platforms. Its streamlined architecture is tailored for tasks such as real-time object detection, image classification, and vision-based AI solutions where both speed and resource efficiency are critical.
+
+By leveraging depthwise separable convolutions, MobileNet achieves a significant reduction in the number of multiply-accumulate operations (MACs) and parameters, enabling it to operate efficiently even on devices with limited processing power, battery life, or memory. This makes it a pivotal architecture for expanding the reach of AI into everyday applications, particularly in scenarios requiring lightweight and real-time solutions.
+
+
+
+
+
+	\begin{figure}[h]
+	\centering
+	\begin{subfigure}[b]{0.45\textwidth}  % 第一幅图片占页面宽度的45%
+		\centering
+		\includegraphics[width=\textwidth]{mob_d.png}  % 插入第一张图片
+		% 图片标题
+		\label{fig:image1}      % 图片标签用于引用
+	\end{subfigure}
+	\hfill  % 这个命令用来在图片之间插入水平空隙
+	\begin{subfigure}[b]{0.45\textwidth}  % 第二幅图片占页面宽度的45%
+		\centering
+		\includegraphics[width=\textwidth]{mob_d2.png}  % 插入第二张图片
+		% 图片标题
+		\label{fig:image2}      % 图片标签用于引用
+	\end{subfigure}
+	\caption{Two data set with problems}  % 总标题
+	\label{fig:two_images}  % 整体图的标签
+\end{figure}
+
+	
+	%pic
+	
+    
+  SSD (Single Shot MultiBox Detector) employs multiple feature maps extracted from different layers of the network to detect objects at various scales. Each feature map corresponds to a specific receptive field size, allowing the model to capture visual information at different resolutions. This hierarchical approach is crucial for detecting both small and large objects within the same image. The smaller feature maps, derived from deeper layers of the network, are particularly effective for detecting large objects, as they encompass broader contextual information. 
+  
+  Conversely, the larger, shallower feature maps specialize in detecting smaller objects, as they retain finer spatial details. By integrating predictions across these multi-scale feature maps, SSD enhances its robustness and accuracy across a wide range of object sizes, making it well-suited for real-world applications where objects can vary significantly in scale. This design also eliminates the need for separate object proposals, streamlining the detection process into a single forward pass.
+    
+     \begin{figure}[h]  % h 表示图片大致放置在当前位置
+    	\centering  % 图片居中
+    	\includegraphics[scale=0.4]{mob3.png}  % 插入图片，设置宽度为文本宽度的70%
+    	\caption{The feature of SSD}
+    	\label{fig:example_image}
+    \end{figure}
+    
+    
+    Combining SSD with MobileNet offers the best of both worlds: SSD provides fast, single-shot object detection, while MobileNet offers a lightweight, efficient backbone. This combination enables real-time, low-latency object detection on mobile and embedded devices, making it superior for applications that need to perform accurate detection while minimizing computational overhead.
+	
+	\section{Experiment}
+	
+	Our experiment is mainly divided into two parts. In the first part, we follow the procedures in Jetson-Inference Github repository step by step and finetuning a base model with a specified dataset that we construct through the provided command. In the second part, We manually create the dataset from the same source by ourselves and retrained a yolo v5s model on it for object detection.
+	
+	\subsection{MobileNet SSD}
+	
+	We followed from a tutorial at jetson-nano's github repository. 
+	
+	We derive a the Mobile SSD model and put it on the device. At first the model perform badly on our task(fruit detection) therefore we want to fine-tune it on a more specific data set. The bad performance is shown in the Appendix. The base model was already pre-trained on a different dataset (PASCAL VOC) so that we don't need to train SSD-Mobilenet from scratch, which would take much longer. Instead we'll use transfer learning to fine-tune it to detect new object classes of our choosing.
+	
+\begin{lstlisting}[language=bash,breaklines=true]
+$ cd jetson-inference/python/training/detection/ssd
+$ wget https://nvidia.box.com/shared/static/djf5w54rjvpqocsiztzaandq1m3avr7c.pth -O models/mobilenet-v1-ssd-mp-0_675.pth
+$ pip3 install -v -r requirements.txt
+\end{lstlisting}
+	
+	The data set we choose to fine-tune the model is Open Images and limit the object class into merely eight fruits("Apple","Pear" ,"Pineapple",
+	"Watermelon","Banana","Orange","Strawberry","Grape") to enhance the performance of the pretrained Mobile SSD model on fruit detection. 
+	
+\begin{lstlisting}[language=bash,breaklines=true]
+$ python3 open_images_downloader.py --max-images=2500 --class-names "Apple,Orange,Banana,Strawberry,Grape,Pear,Pineapple,Watermelon" --data=data/fruit
+\end{lstlisting}
+	
+	For the training progess, we use the jetson-device's IP and MobaXterm to derive a SSH connection between the device and our computer.  Then the model was trained over 30 epochs on jetson-nano platform.
+	
+		\begin{figure}[h]
+		\centering
+		\includegraphics[width=0.7\linewidth]{yolo2}
+		\caption{The trainging progress}
+		\label{fig:yolo2}
+	\end{figure}
+	
+	\subsection{YoLo v5}
+	In this part, the model I use is Yolo v5s from the ultralytics Github repository. The model has been pretrained on CoCo (Common Objects in Context) dataset so we only need to finetune it on our dataset instead of training it from scratch.
+	
+	As for the dataset, we still choose the images of eight common fruits from Open Image Dataset. Unlike the last part, we can directly download the dataset to the folder in a nice format with a given command provided by Jetson-Inference. We can only download the dataset manually by ourselves and convert it into a format that can be accepted by our model.
+	
+	Concretely, we download the images of specified categories with the help of OIDv4\_ToolKit repository on Github. This repository offers a practical Python3 toolkit designed to simplify the use of the Open Images Dataset v4 for building object detectors and image classifiers. By providing tools to efficiently utilize the Open Images Dataset v4, this repository eliminates the need to download gigabytes of data and reduces the effort required for both object detection and image classification projects. Most importantly, it provides various options so that we can download the dataset according to our requirements.
+	
+	Then I download the images and labels we need and change the file structure into Yolo format where the images and labels are in different folders and training dataset and validation dataset are separated in both folders. 
+	
+	\begin{lstlisting}[language=bash,breaklines=true]
+python3 train_ssd.py --data=data/fruit --model-dir=models/fruit --batch-size=4 --epochs=30
+	\end{lstlisting}
+	 
+    
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\linewidth]{yolo5}
+	\caption{}
+	\label{fig:yolo5}
+\end{figure}
+	
+	The form of label data downloaded is (<class\_name> <x\_min> <y\_min> <x\_max> <y\_max>) which represents the absolute location of the object in the image. We should change it into the form of (<class\_id> <x\_center> <y\_center> <width> <height>) that represents the relative location. Only this kind of representation can be correctly recognized by Yolo models and used for training. I implement this in a script and construct our own fruit detection dataset for Yolo models.
+	
+	
+\begin{figure}[h]
+	\centering
+	\includegraphics[scale=0.3]{yolo8}
+	\caption{Prediction result demostration}
+	\label{fig:yolo8}
+\end{figure}
+	
+	Then I rented a 4090 GPU server on AutoDL with Pytrch version of 2.5.1 and CUDA version of 12.4. I trained the models on our model for 100 epochs and the batch size is set to be 64. The metrics curves and prediction results during training are shown in Figure 7.
+	
+	
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\linewidth]{yolo7}
+	\caption{Training results}
+	\label{fig:yolo7}
+\end{figure}
+	From the curves, it is obvious that the model has reached its best performance at around 50 epochs and even begin to overfit. Fortunately, We have save the best model during training and deploy it on my computer. With the finetuned model, I use the detect command provided by Ultralytics repository to successfully run the model for fruit detection task.
+	
+
+		\section{Conclusion}
+	What we did in this project can simply be concluded as following points:
+	Configure and Deploy the Jetson Nano environment
+	Follow the procedures in Jetson-Inference to obtain a nice fruit detection model through transfer learning with a pretrained SSD-Mobilenet v1
+	Construct our own fruit detection dataset in Yolo Format from Open Image Dataset
+	Train a Yolo v5s model with our own dataset and save the best model parameters
+	Deploy both models on Jetson Nano or my computer for real time fruit detection
+	
+	In this project, we undertook a series of tasks that can be summarized as follows:
+	
+	\begin{enumerate}
+		\item \textbf{Configuring and Deploying the Jetson Nano Environment:} \\
+		We began by setting up the Jetson Nano, ensuring the hardware and software environment were properly configured for AI and deep learning tasks. This involved installing essential libraries, drivers, and frameworks, as well as optimizing the setup for real-time inference and efficient processing.
+		
+		\item \textbf{Transfer Learning with SSD-Mobilenet v1 for Fruit Detection:} \\
+		Using the Jetson-Inference framework, we followed a structured procedure to fine-tune a pre-trained SSD-Mobilenet v1 model for fruit detection. By leveraging transfer learning, we adapted the model to recognize various types of fruits effectively, significantly reducing training time while maintaining high accuracy. This step also included validating and optimizing the model for deployment.
+		
+		\item \textbf{Building a Custom Fruit Detection Dataset in YOLO Format:} \\
+		We created a tailored fruit detection dataset by sourcing images from the Open Image Dataset. These images were labeled and formatted in the YOLO annotation style, ensuring compatibility with the YOLO training pipeline. This process required careful curation and annotation to ensure high-quality data for training.
+		
+		\item \textbf{Training a YOLO v5s Model with the Custom Dataset:} \\
+		Using the custom dataset, we trained a YOLO v5s model to achieve robust fruit detection capabilities. The training process included hyperparameter tuning, data augmentation, and iterative testing to identify the best-performing model. We saved the optimal model parameters for further use in deployment.
+		
+		\item \textbf{Deploying Models for Real-Time Fruit Detection:} \\
+		Both the SSD-Mobilenet v1 and YOLO v5s models were deployed on the Jetson Nano as well as on a personal computer for real-time fruit detection. This involved integrating the models with live video streams and ensuring smooth inference performance under varying conditions. The deployment highlighted the strengths of each model and demonstrated their effectiveness in practical applications.
+	\end{enumerate}
+	Overall, this project showcases a comprehensive workflow from dataset preparation and model training to deployment and real-time detection, combining the strengths of Jetson Nano's edge computing capabilities with advanced deep learning techniques. In the future , we can aimprove our model in such ways:
+	\begin{enumerate}
+		\item Deploy Yolo v5s model on Jetson Nano and compare the performance of different models on practical application.
+		\item Use better models or advanced algorithms to further improve the detection ability
+		of models.
+		\item  Broaden the range of fruit species the model can recognize to improve its generalization performance.
+		
+		
+	\end{enumerate}
+	
+	
+	
+	
+	\section{Appendix}
+	
+	
+\subsection[short title]{The Misclassification }
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}[b]{0.45\textwidth}  % 第一幅图片占页面宽度的45%
+		\centering
+		\includegraphics[width=\textwidth]{appendix1}  % 插入第一张图片
+		% 图片标题
+		\label{fig:image1}      % 图片标签用于引用
+	\end{subfigure}
+	\hfill  % 这个命令用来在图片之间插入水平空隙
+	\begin{subfigure}[b]{0.45\textwidth}  % 第二幅图片占页面宽度的45%
+		\centering
+		\includegraphics[width=\textwidth]{appendix2}  % 插入第二张图片
+		% 图片标题
+		\label{fig:image2}      % 图片标签用于引用
+	\end{subfigure}
+	\caption{Two data set with problems}  % 总标题
+	\label{fig:two_images}  % 整体图的标签
+\end{figure}
+	
+	  \subsection[short title]{How to run mobileNet SSD training session}
+	  The model was trained on the jetson-nano platform, locate the file and run the command line:
+	  \begin{lstlisting}[language=bash,breaklines=true]
+python3 train_ssd.py --data=data/fruit --model-dir=models/fruit --batch-size=4 --epochs=30 --workers=0
+	  \end{lstlisting}
+  The data needed was already downloaded.
+\end{document}
+
+

@@ -1,0 +1,123 @@
+\documentclass{article}
+% 这里是注释
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{algorithm2e}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{subcaption}
+\title{Deep Learning Assignment 02 Report}
+\author{Ma Junhao 12111825}
+\date{\today}
+
+\begin{document}
+	\maketitle
+	\section{Part I}
+	The first task require an implement of Multi-layer Perceptron (MLP) based on Pytorch framework. 
+	
+   \begin{figure}[h]  % 'h'表示图片插入位置尽量在当前位置
+   	\centering  % 图片居中
+   	\includegraphics[width=1\textwidth]{Fig/1.png}  % 图片文件名，不需要后缀，LaTeX会自动识别
+   	\caption{Scatter view of data set}  % 图片标题
+   	\label{fig:example}  % 用于引用的标签
+   \end{figure}
+
+
+   \begin{figure}[h]
+   	\centering
+   	\begin{subfigure}[b]{0.8\textwidth}
+   		\centering
+   		\includegraphics[scale=0.3]{Fig/2.png}
+   		\caption{NumPy}
+   		\label{fig:image1}
+   	\end{subfigure}
+   	
+   	\vspace{1cm} % 可选，控制两图之间的间距
+   	
+   	\begin{subfigure}[b]{0.8\textwidth}
+   		\centering
+   		\includegraphics[scale=0.3]{Fig/3.png}
+   		\caption{Pytorch}
+   		\label{fig:image2}
+   	\end{subfigure}
+   	
+   	\caption{Loss and accuracy curve}
+   	\label{fig:stacked_images}
+   \end{figure}
+   
+    
+  Here we can see the final accuracy of Pytorch version MLP reaches 98.5\%.  And NumPy version only has an accuracy around 86.5\%. Why? I speculate that the following reasons may apply: \\[1em]
+  
+  Training deep learning models with PyTorch typically outperforms using NumPy for several key reasons. First, PyTorch offers automatic differentiation through its autograd system, which simplifies gradient computation during backpropagation. This is a crucial feature for training deep learning models, as it automates the process of calculating gradients, unlike NumPy, where manual gradient computation is needed. Additionally, PyTorch seamlessly integrates GPU acceleration, enabling much faster computations on large-scale models, while NumPy is limited to CPU-based calculations.
+  
+  PyTorch provides a rich set of pre-built layers and modules for constructing deep learning models, making it far easier to experiment with advanced architectures like CNNs and RNNs. In contrast, with NumPy, you would have to manually code each layer and its associated operations. PyTorch also supports complex techniques like batch normalization, dropout, and gradient clipping, which are critical for training stable models but require significant effort to implement from scratch in NumPy.
+  
+  \begin{figure}[h]  % 'h'表示图片插入位置尽量在当前位置
+  	\centering  % 图片居中
+  	\includegraphics[width=1\textwidth]{Fig/4.png}  % 图片文件名，不需要后缀，LaTeX会自动识别
+  	\caption{MLP training on CIFAR10}  % 图片标题
+  	\label{fig:example}  % 用于引用的标签
+  \end{figure}
+  
+  Then MLP was tested on CIFAR10 data set. The CIFAR-10 dataset is a popular benchmark in computer vision, containing 60,000 32x32 color images across 10 classes, with 6,000 images per class. It is divided into 50,000 training images and 10,000 test images, covering categories like airplane, cat, dog, and truck. CIFAR-10 is commonly used for evaluating image classification algorithms, especially in deep learning research. Since it consist of full figure data it will be uncomfortable for MLP to perform this task. Many methods are used to optimize the performance of MLP on CIFAR10: The image data were transformed to reach better generalization ability. A L2 regularization with penalty factor 1e-4 was used to help it perform better on the test set. A learning rate scheduler to schedule learning rate during the training process. And adding momentum to the optimizer helps accelerate convergence by using past gradient information to smooth out updates. This prevents oscillations and helps the optimizer navigate through flat regions or local minima, leading to faster and more stable training. Finally the accuracy of MLP on CIFAR10 is 57.26\%.  \\[1em]
+  
+  From above training history we can see that MLP's training accuracy is way higher than testing one, although this is not a common scene during my whole training progress. I assume that the model learn only shallow feature of the flattened image matrix while not capture the deep relationship among any one pixel and the pixels around it. That is why the model perform relatively bad on the test set.
+  
+  
+  
+	\section{Part II}
+	
+	\hspace{0.5cm}The MLP model built in the previous section does not perform well on the CIFAR-10 dataset, so here we build a CNN model to compare their performance. Convolutional Neural Networks (CNNs) generally outperform Multi-Layer Perceptrons (MLPs) on image data due to their ability to effectively capture the spatial structure and local features of images. Firstly, CNNs use local receptive fields, meaning that each neuron is connected to only a small region of the input image, allowing the network to learn low-level features such as edges, textures, and simple shapes. In contrast, MLPs treat every pixel in the image as an independent feature, losing the spatial relationships between pixels. In this particular task a model is implement as following strcuture:\\[1em] 
+		\begin{figure}[h]  % 'h'表示图片插入位置尽量在当前位置
+		\centering  
+		\includegraphics[scale=0.3]{Fig/CNN.png}  
+		\caption{CNN structure}  % 图片标题
+		\label{fig:example} 
+	\end{figure}
+	
+	The model significantly reduce the number of parameters through weight sharing. A convolutional filter (or kernel) is applied across the entire image, using the same weights for all locations. This shared weights mechanism not only reduces the computational complexity but also improves the model's generalization ability. In comparison, MLPs require separate weights for every connection between pixels and neurons, leading to a massive number of parameters, which increases the risk of overfitting.\\[1em] 
+	
+		\begin{figure}[h]  % 'h'表示图片插入位置尽量在当前位置
+		\centering  % 图片居中
+		\includegraphics[width=1\textwidth]{Fig/5.png}  % 图片文件名，不需要后缀，LaTeX会自动识别
+		\caption{CNN training on CIFAR10}  % 图片标题
+		\label{fig:example}  % 用于引用的标签
+	\end{figure}
+	
+	Additionally, CNNs incorporate pooling layers (such as max pooling), which downsample the image, reducing its spatial resolution while retaining the most salient features. This helps CNNs become more spatially invariant, meaning they are less sensitive to small translations, rotations, and distortions in the image. MLPs, on the other hand, do not have any mechanism to preserve spatial relationships, making them more sensitive to the position of features within the image. It is able to learn a hierarchical representation of the image. Early convolutional layers capture simple features, while deeper layers combine these low-level features to recognize more complex patterns, such as objects or entire scenes. This hierarchical structure allows CNNs to learn more effective and abstract representations of the data. In contrast, MLPs lack such a structure, often requiring more parameters and complex feature engineering to achieve similar performance. \\[1em] 
+	
+	
+
+	
+	The final accuracy on CIFAR10 data set with CNN is 78.21\%. In fact the model usually reach a little above 80\% accuracy which is around 81\%. The worst performance is still way more better than MLP. CNNs outperform MLPs on image data because they efficiently capture spatial hierarchies and local dependencies, thanks to techniques like local receptive fields, weight sharing, pooling, and hierarchical feature learning. These properties enable CNNs to achieve better training efficiency, generalization, and robustness.
+	
+	
+	\section{Part III}
+	This part a vanilla RNN is used on Sequential data set built with Palindrome feature.  A vanilla RNN (Recurrent Neural Network) is a type of neural network designed to process sequential data by maintaining a form of memory about previous inputs in the sequence. Unlike traditional feedforward neural networks, RNNs have connections that loop back on themselves, allowing them to maintain a hidden state that evolves over time as they process each element in the sequence.\\[1em] 
+	
+	The key feature of a vanilla RNN is its memory capability, which is stored in the hidden state. At each time step, the RNN updates this hidden state based on the current input as well as the previous hidden state. This allows the network to "remember" information from earlier in the sequence, enabling it to capture dependencies and patterns that span across time steps. For example, in tasks like natural language processing or time-series prediction, where the context from earlier words or observations is important, the memory aspect of the RNN allows it to retain and utilize this context.\\[1em] 
+	
+	\begin{figure}[h]  % 'h'表示图片插入位置尽量在当前位置
+		\centering  % 图片居中
+		\includegraphics[scale=0.4]{Fig/RNN.png}  % 图片文件名，不需要后缀，LaTeX会自动识别
+		\caption{Regular performance on Sequential data set with length equals to 15}  % 图片标题
+		\label{fig:example}  % 用于引用的标签
+	\end{figure}
+	
+	However, the memory in a vanilla RNN is not perfect, especially when it comes to learning long-range dependencies. I intentionally reduced the number of hidden units in the RNN model and the amount of training data in order to highlight the memory characteristics of the vanilla RNN when processing sequences of varying lengths. It is easy to see that when the length of sequential data grows the performance of the RNN model decreases The network's ability to retain information tends to degrade as the distance between relevant time steps increases. This is due to issues like vanishing gradients, where the gradients of the loss function become very small during backpropagation through many time steps, making it difficult for the network to learn long-term dependencies. Despite this, vanilla RNNs are still effective in capturing short-term dependencies in sequential data, making them suitable for tasks where immediate context is important. \\[1em] 
+	
+
+\begin{figure}[h]  % 'h'表示图片插入位置尽量在当前位置
+	\centering  % 图片居中
+	\includegraphics[scale=0.6]{Fig/6.png}  % 图片文件名，不需要后缀，LaTeX会自动识别
+	\caption{Overview performance on different length of sequential data with much less hidden units}  % 图片标题
+	\label{fig:example}  % 用于引用的标签
+\end{figure}
+	
+	
+	From Figure 6 above we can see that the RNN is fully functional and easily reach 100\% of accuracy on the test set. And then we shrink the size of the model. From the plot below (Figure 7) we can see that the performance falls as input length grows. But there are also some fluctuation. I think it is because the model is not that sensitive to every increment of the input length.  The trend of curve goes down generally. A vanilla RNN's memory is limited when it comes to long-term dependencies, which can be a problem in tasks requiring the model to remember information from many time steps ago. 
+	
+	
+\end{document}
